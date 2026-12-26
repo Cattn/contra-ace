@@ -1,7 +1,7 @@
 local root = os.getenv("CONTRA_DIR")
-local movie = root .. "/movie/" .. (os.getenv("CONTRA_MOVIE") or "stage1_ending_mesen.txt")
+local movie = root .. "/movie/" .. (os.getenv("CONTRA_MOVIE") or "stage1_ending.txt")
 local path = root .. "/work"
-local total = tonumber(os.getenv("CONTRA_FRAMES") or "11400")
+local total = tonumber(os.getenv("CONTRA_FRAMES") or "11000")
 local l = {}
 for x in io.lines(movie) do l[#l + 1] = x end
 local names = { "a", "b", "select", "start", "up", "down", "left", "right" }

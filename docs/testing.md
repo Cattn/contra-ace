@@ -2,9 +2,9 @@
 
 | Emulator | Result |
 |---|---|
-| BizHawk 2.11.1 (NesHawk and SubNESHawk) | reaches the ending on frame 9,016 and plays through the credits |
-| Mesen 2.1.1 | the same run goes out of sync in Stage 1. A second run made for Mesen reaches the ending on frame 4,565 and plays through the credits |
-| FCEUX | goes out of sync in Stage 1 |
+| BizHawk 2.11.1 (NesHawk and SubNESHawk) | reaches the ending on frame 4,591 and plays through the credits |
+| Mesen 2.1.1 | same, with the same inputs |
+| FCEUX | goes out of sync at the start |
 
 It hasn't been tested on a console.
 
@@ -21,20 +21,23 @@ It makes no difference. In BizHawk the run ends the same way with the default pa
 
 ## Power-on timing
 
-On a console, the CPU and the picture chip don't start with the same offset every time. Out of 24 offsets tried in the emulator in `emu/`, the run in `movie/stage1_ending.txt` reaches the ending on **0**. It only works with BizHawk's own start. At the other offsets it is already out of sync before the boss.
+On a console, the CPU and the picture chip don't start with the same offset every time. The run was tried at 24 offsets in the emulator in `emu/`, once with BizHawk's timing and once with Mesen's:
 
-The run for Mesen works on 1 of 24, and that one is Mesen's own start.
+| Timing | Reaches the ending |
+|---|---|
+| BizHawk's own start | yes |
+| 24 offsets with BizHawk's timing | **0** |
+| Mesen's own start | yes |
+| 24 offsets with Mesen's timing | **1**, which is Mesen's own start |
 
-So neither file should be expected to work on a real console. The glitch isn't tied to one offset, since it works from both emulators' starts, but each start needs its own inputs.
+At the other offsets it is already out of sync before the boss. So it shouldn't be expected to work on a real console. The glitch isn't tied to one offset, since it works from both emulators' starts, but the inputs have to fit.
 
-## Why one file doesn't work everywhere
+## Why it can go out of sync
 
 - **The random number.** The game adds to it in a loop while it waits for the next frame, 12 cycles per turn. If one frame has a turn more or less, the number is different from then on, and enemies and shots change with it.
 - **The controllers.** The game reads them until two reads agree. The drum samples can disturb a read, and then the game uses the buttons of the frame before.
 
-Emulators differ by a few cycles in both, because they start the CPU at another point and handle the drum samples in slightly different ways.
-
-The run for Mesen also stays in sync in BizHawk and gets to the ending mode on frame 4,565. But its code then returns through the picture chip's registers, where the two emulators read different bytes, and BizHawk freezes.
+BizHawk and Mesen differ by a few cycles in both, because they start the CPU at another point and handle the drum samples in slightly different ways. The random number is different in the two on nearly every frame. These inputs were chosen so that both get through anyway, and so that the number is `$4C` in both on the frame of the glitch.
 
 ## Running the checks
 
@@ -42,19 +45,19 @@ Run these from the main folder. Put the ROM at `rom/contra.nes`, or set `CONTRA_
 
 ```
 cargo run --release --manifest-path emu/Cargo.toml --bin offsets -- movie/stage1_ending.txt 89312 24
-cargo run --release --manifest-path emu/Cargo.toml --bin offsets -- movie/stage1_ending_mesen.txt 89312 24 mesen
+cargo run --release --manifest-path emu/Cargo.toml --bin offsets -- movie/stage1_ending.txt 89312 24 mesen
 ```
 
-This plays a run with the emulator's own start and at 24 offsets, and prints how each one went. `mesen` at the end uses Mesen's timing.
+This plays the run with the emulator's own start and at 24 offsets, and prints how each one went. `mesen` at the end uses Mesen's timing.
 
 For BizHawk without a window (Windows, PowerShell 7), set `CONTRA_THIRD_PARTY` to a folder that has BizHawk's `dll` and `gamedb` folders in a folder called `bizhawk`:
 
 ```
 pwsh -File verify/build.ps1
-work/bizharness.exe movie/stage1_ending.bk2 --extra 15600 --every 1000 --out work/out
+work/bizharness.exe movie/stage1_ending.bk2 --extra 11000 --every 1000 --out work/out
 ```
 
-It reads the core and the settings from the movie file. `--ram 00` or `--ram FF` changes the power-on memory, and `--trace 9016` writes every instruction of that frame to `trace.txt`. `CONTRA_CSC` picks a different C# compiler.
+It reads the core and the settings from the movie file. `--ram 00` or `--ram FF` changes the power-on memory, and `--trace 4591` writes every instruction of that frame to `trace.txt`. `CONTRA_CSC` picks a different C# compiler.
 
 For Mesen without a window, scripts need file access in its settings, and both controller ports a normal pad. The results go to `work/mesen.txt`, with a screenshot every 500 frames:
 
