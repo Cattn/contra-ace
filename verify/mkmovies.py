@@ -32,9 +32,8 @@ def bk2(name, core, key, lines):
         z.writestr("Input Log.txt", "[Input]\r\nLogKey:" + key + "\r\n" + "\r\n".join(lines) + "\r\n[/Input]\r\n")
 
 
-tail = 600
 sub = [x.strip() for x in open(biz) if x.startswith("|")]
-bk2(out + "_subneshawk.bk2", "SubNESHawk", "#Reset Cycle|Power|Reset|" + keys, ["|    0,.." + x[3:] for x in sub] + ["|    0,..|........|........|"] * tail)
-frames = list(zip(a, b)) + [(0, 0)] * tail
+bk2(out + "_subneshawk.bk2", "SubNESHawk", "#Reset Cycle|Power|Reset|" + keys, ["|    0,.." + x[3:] for x in sub])
+frames = list(zip(a, b))
 bk2(out + ".bk2", "NesHawk", "#Power|Reset|" + keys, ["|..|%s|%s|" % (bk(x), bk(y)) for x, y in frames])
 print("frames", len(a), "records", len(sub))
