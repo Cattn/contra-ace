@@ -12,7 +12,7 @@
 
 Addresses are for the USA version. `F:` is the fixed bank at `$C000`, `B0:` and `B1:` are banks 0 and 1 at `$8000`. Frame numbers count from 0 at power-on. Everything here is from `movie/stage1_ending.bk2`.
 
-### 1. The way to the boss (frames 0 to 4,216)
+### 1. The way to the boss (frames 0 to 4,137)
 
 Two players, with the 30-life code. Three things have to be right on arrival:
 
@@ -20,16 +20,16 @@ Two players, with the 30-life code. Three things have to be right on arrival:
 - **Player 2 has 26 lives.** That takes three deaths, on frames 1,022, 2,536 and 3,084. The number is run as code later.
 - **The boss door is in a low enemy slot.** There are 16 slots, and the game runs them from 15 down to 0. The door is in slot 7, so everything in slots 8 to 15 runs before it.
 
-### 2. The long frame (frame 4,321)
+### 2. The long frame (frame 4,272)
 
-The door's last health goes on frame 4,320, and its death code runs one frame later. A frame is about 29,780 CPU cycles. On frame 4,321 both players shoot, and with six enemies in front of the door, the death code comes 29,701 cycles after the interrupt (29,714 in Mesen):
+The door's last health goes on frame 4,271, and its death code runs one frame later. A frame is about 29,780 CPU cycles. On frame 4,272 both players shoot, and with all eight slots in front of the door taken, the call that silences the sound comes 29,673 cycles after the interrupt, in BizHawk and in Mesen:
 
 | Cycles after the interrupt | What runs |
 |---|---|
-| 4,009 to 17,719 | the ten bullets, each starting sound `$12` |
-| 23,385 to 29,690 | the enemies in slots 15 to 8 |
-| 29,690 | the door |
-| 29,701 | the call that silences the sound |
+| 4,521 to 18,112 | the ten bullets, each starting sound `$12` |
+| 23,910 to 29,662 | the enemies in slots 15 to 8 |
+| 29,662 | the door |
+| 29,673 | the call that silences the sound |
 
 ### 3. The wrong bank
 
@@ -84,7 +84,7 @@ That part is safe, because it keeps the bank on the stack. But when the music st
 
 The routine for playing a sound protects itself by setting bit 7 of `$1B` first. `$C183` doesn't.
 
-In BizHawk the interrupt lands at `B1:8712`, right before the sound slots are cleared, and in Mesen at `F:C15D`, two instructions earlier. The drums are in slot 3, which is still playing in both. Its note counter `$0103` reaches 0, and the music starts sounds `$5A` and `$02`. Then the clearing goes on, `$C161` reads 1 from `$07ED`, and bank 1 stays.
+In both emulators the interrupt lands at `B1:8719`, after two of the six sound slots are cleared. The drums are in slot 3, which is still playing. Its note counter `$0103` reaches 0, and the music starts sound `$02`. Then the clearing goes on, `$C161` reads 1 from `$07ED`, and bank 1 stays.
 
 The window is 98 cycles wide. It starts when the bank has been stored and ends when slot 3 is cleared.
 
@@ -111,82 +111,73 @@ The tables are in bank 0, but bank 1 is there now:
 
 `$E301` is the middle of an instruction in the fixed bank. It returns without harm. Slot 5 is empty. A bullet between the door and the turret would go to `$0124` instead, which usually freezes the game.
 
-### 5. The slide (frame 4,322)
+### 5. The slide (frame 4,273)
 
 The CPU now runs memory from `$000B`. The interrupt vector for `BRK` points to an `RTI`, so a zero does nothing except skip the byte after it.
 
 | Address | Bytes | Instruction | |
 |---|---|---|---|
-| `$000B` | `16 04` | `ASL $04,X` | leftovers up to `$0017`. Doubles `$0008` from `$E3` to **`$C6`** |
-| `$000D` | `23 E2` | `RLA ($E2,X)` | |
+| `$000B` | `16 19` | `ASL $19,X` | leftovers up to `$0017`. Doubles `$001D` from `$07` to `$0E`, which is run later |
+| `$000D` | `33 E2` | `RLA ($E2),Y` | |
 | `$000F` | `E5 07` | `SBC $07` | `$10` holds the door's slot, 7 |
 | `$0011` | `08` | `PHP` | leaves a byte on the stack |
-| `$0012` | `84 22` | `STY $22` | |
+| `$0012` | `01 0C` | `ORA ($0C,X)` | |
 | `$0014` | `00` | `BRK` | |
-| `$0016` | `31 84` | `AND ($84),Y` | |
+| `$0016` | `29 00` | `AND #$00` | |
 | `$0018` | `05 00` | `ORA $00` | `$18` is the game mode |
-| `$001A` | `BF 01 00` | `LAX $0001,Y` | frame counter. Y is 7, so A and X = `$0008` = **`$C6`** |
-| `$001D` | `07 01` | `SLO $01` | |
-| `$001F` | `00` | `BRK` | |
-| `$0021` | `21 07` | `AND ($07,X)` | |
-| `$0023` | `FF 01 00` | `ISC $0001,X` | adds 1 to `$00C7`, player 2's vertical speed |
+| `$001A` | `8D 01 00` | `STA $0001` | frame counter |
+| `$001D` | `0E 01 00` | `ASL $0001` | |
+| `$0020` | `00` | `BRK` | |
+| `$0022` | `01 FF` | `ORA ($FF,X)` | |
+| `$0024` | `01 00` | `ORA ($00,X)` | |
 | `$0026`, `$0028` | `00` | `BRK` | |
-| `$002A` | `FF 00 04` | `ISC $0400,X` | adds 1 to `$04C6` |
+| `$002A` | `FF 00 04` | `ISC $0400,X` | adds 1 to `$0404` |
 | `$002D` | `00` | `BRK` | |
-| `$002F` | `03 00` | `SLO ($00,X)` | **writes to the cartridge** at `$FFFC` |
+| `$002F` | `03 00` | `SLO ($00,X)` | |
 | `$0031` | `00` | `BRK` | |
 | `$0033` | `1A` | `NOP` | player 2's lives, 26 |
-| `$0034` | `90 70` or `D0 70` | `BCC $00A6` or `BNE $00A6` | random number (BizHawk or Mesen), sprite list position |
-| `$00A6` | `01 00` | `ORA ($00,X)` | the players' variables up to `$00DF` |
-| `$00A8` | `00` | `BRK` | |
-| `$00AA` | `03 03` | `SLO ($03,X)` | |
-| `$00AC` | `07 07` | `SLO $07` | |
-| `$00AE` | `00` | `BRK` | |
-| `$00B0` | `E3 00` | `ISC ($00,X)` | **writes to the cartridge** at `$FFFC` |
-| `$00B2` to `$00BA` | `00` | `BRK` | |
-| `$00BC` | `03 03` | `SLO ($03,X)` | |
-| `$00BE` | `00` | `BRK` | |
-| `$00C0`, `$00C2` | `06 07` | `ASL $07` | |
-| `$00C4` | `59 F2 FC` | `EOR $FCF2,Y` | |
-| `$00C7` | `FF 00 00` | `ISC $0000,X` | adds 1 to `$00C6`, player 1's vertical speed |
-| `$00CA`, `$00CC` | `00` | `BRK` | |
+| `$0034` | `4C 98 00` | `JMP $0098` | random number, sprite list position |
+| `$0098` | `FF FF 00` | `ISC $00FF,X` | the players' variables up to `$00DF`. Adds 1 to `$0103` |
+| `$009B` to `$009F` | `00` | `BRK` | |
+| `$00A1` | `D1 00` | `CMP ($00),Y` | |
+| `$00A3` to `$00A9` | `00` | `BRK` | |
+| `$00AB` | `13 07` | `SLO ($07),Y` | player 2's weapon. **Writes to the cartridge** at `$E379`, which switches back to bank 0 |
+| `$00AD` | `07 00` | `SLO $00` | |
+| `$00AF` to `$00BB` | `00` | `BRK` | |
+| `$00BD` | `03 00` | `SLO ($00,X)` | |
+| `$00BF` | `00` | `BRK` | |
+| `$00C1` | `05 06` | `ORA $06` | |
+| `$00C3` | `05 36` | `ORA $36` | |
+| `$00C5` | `AE FC 01` | `LDX $01FC` | the vertical speeds of both players. X = **`$B4`** |
+| `$00C8` to `$00CC` | `00` | `BRK` | |
 | `$00CE` | `0E 0E 00` | `ASL $000E` | |
 | `$00D1` | `00` | `BRK` | |
-| `$00D3` | `03 00` | `SLO ($00,X)` | **writes to the cartridge** at `$FFFD`, which switches back to bank 0 |
+| `$00D3` | `04 00` | `NOP $00` | |
 | `$00D5` | `00` | `BRK` | |
 | `$00D7` | `08` | `PHP` | leaves another byte on the stack |
 | `$00D8` to `$00DE` | `00` | `BRK` | |
 | `$00E0` | `27 8C` | `RLA $8C` | leftovers of the music code up to `$00EE` |
 | `$00E2`, `$00E4` | `00` | `BRK` | |
-| `$00E6` | `54 16` | `NOP $16,X` | |
+| `$00E6` | `54 0F` | `NOP $0F,X` | |
 | `$00E8` | `DC 90 FF` | `NOP $FF90,X` | |
 | `$00EB` | `03 ED` | `SLO ($ED,X)` | |
 | `$00ED` | `89 0E` | `NOP #$0E` | |
 | `$00EF` | `00` | `BRK` | |
-| `$00F1` | `F6 52` | `INC $52,X` | controllers 1 and 2 |
-| `$00F3` | `24 00` | `BIT $00` | |
+| `$00F1` | `F6 64` | `INC $64,X` | controllers 1 and 2 |
+| `$00F3` | `A5 00` | `LDA $00` | |
 | `$00F5` | `60` | `RTS` | new presses on controller 1 |
 
-`NOP` with an operand, `LAX`, `SLO`, `RLA` and `ISC` are unofficial instructions.
+`NOP` with an operand, `SLO`, `RLA` and `ISC` are unofficial instructions.
 
 - **The lives.** 26 is `$1A`, an unofficial one-byte `NOP`. The other counts below 30 that work here are 10 and 24.
-- **The frame counter.** `$BF` loads X from `$0008`. Only `$AA`, `$BE` and `$BF` get to the ending here.
-- **The sprite list position, `$0035`.** It says where the branch goes. It is always a multiple of 4, and `$64` to `$7C` work in both emulators.
-- **The random number, `$0034`.** It has to be a branch that is taken. `$10`, `$50`, `$90` and `$D0` work in both emulators.
+- **The sprite list position, `$0035`.** It says where the jump goes. It is always a multiple of 4, and only `$98` gets to the ending here. It moves by `$4C` every frame, so it is `$98` once in 64 frames.
+- **The frame counter.** `$8D` is a harmless instruction here. With the position at `$98`, 225 of the 256 values would work.
+- **The random number, `$0034`.** Only `$4C`, the opcode for `JMP`, works.
+- **The jumps.** `$00C6` and `$00C7` are the vertical speeds of the two players. Player 1 is rising with speed `$FC` and player 2 is falling with speed `$01`, and together they are the address `$01FC`. That is in the stack, where the interrupt has saved the processor flags at the start of the frame. They are `$B4`.
 
-### 6. The two jumps
+### 6. The write to the cartridge
 
-X is `$C6`, so `($00,X)` takes its address from `$00C6` and `$00C7`. Those are the vertical speeds of the two players. That makes three writes to the cartridge, and each one sets the bank:
-
-| Instruction | Writes | ROM byte there | Bank in BizHawk | Bank in Mesen |
-|---|---|---|---|---|
-| `$002F` | `02` to `$FFFC` | `01` | 2 | 0 |
-| `$00B0` | `02` to `$FFFC` | `01` | 2 | 0 |
-| `$00D3` | `80` to `$FFFD` | `C0` | 0 | 0 |
-
-Mesen has [bus conflicts](testing.md#bus-conflicts), so it combines the value with the ROM byte. BizHawk doesn't. The last write has to give bank 0 in both, or the game hangs in one of them.
-
-That depends on how fast both players are moving up or down on that frame. Here both are in the air: player 1 rises with speed `$FC` and player 2 with `$FE`. With both jumps at the same height, an almost identical fight reached the ending in Mesen and froze in BizHawk.
+`$00AB` is run as `SLO ($07),Y`. It reads the ROM byte at `$E379`, writes it back, then writes it doubled. Any write to the cartridge sets the bank. The last value written is `$70`, which is bank 0, with or without [bus conflicts](testing.md#bus-conflicts). The rest of the frame needs that bank.
 
 ### 7. The random number
 
@@ -201,7 +192,7 @@ F:C057  LDA $1A
 
 So the random number depends on how many turns of 12 cycles were left over in every frame so far.
 
-The players pause six times during the fight, from frames 4,236, 4,244, 4,257, 4,265, 4,281 and 4,289, for 29 frames together. A pause stops the fight and the music, but the frame counter goes up by 1 and the sprite list position by `$4C` in every paused frame, and the random number keeps changing. The total length sets the counter to `$BF` and the position to `$70`. How it is split up changes the random number.
+The players pause seven times during the fight, from frames 4,064, 4,180, 4,189, 4,198, 4,213, 4,219 and 4,240, for 22 frames together. A pause stops the fight and the music, but the frame counter goes up by 1 and the sprite list position by `$4C` in every paused frame, and the random number keeps changing. The total length sets the counter to `$8D` and the position to `$98`. How it is split up changes the random number.
 
 ### 8. The buttons as code
 
@@ -210,16 +201,16 @@ The game stores each controller as one byte: A, B, Select, Start, Up, Down, Left
 | Address | Value | What it is |
 |---|---|---|
 | `$00F1` | `F6` | controller 1: A, B, Select, Start, Down, Left |
-| `$00F2` | `52` | controller 2: B, Start, Left |
+| `$00F2` | `64` | controller 2: B, Select, Down |
 | `$00F5` | `60` | newly pressed on controller 1: B and Select |
 
-`F6 52` is `INC $52,X`. X is `$C6`, and `$52 + $C6` wraps around to **`$18`**, the game mode. It goes from 5 to 6.
+`F6 64` is `INC $64,X`. X is `$B4`, and `$64 + $B4` wraps around to **`$18`**, the game mode. It goes from 5 to 6.
 
 Then `$60` is `RTS`. The two `PHP`s have left two bytes on the stack, so it doesn't return to the enemy loop. It goes to `B0:B4B6`, the middle of an instruction in another enemy's code. That code queues some background tiles and returns to the enemy loop, and the frame ends normally.
 
 The two B presses are also the shots that make the frame long enough.
 
-This is arbitrary code execution in the plain sense: the buttons decide which instruction runs. It is a small one, a single instruction. No bigger program has been loaded through it.
+So the buttons decide which instruction runs, but it's only this one. No bigger program has been loaded through it.
 
 ## Why the ending and the credits are normal
 
@@ -233,6 +224,4 @@ F:C223  LDY #$04
 
 Adding 1 to `$18` is also how the game itself gets to the ending, at `F:C305`. The step counter of the ending, `$19`, is already 0, so it starts at the beginning and sets up its own screen.
 
-I compared it with a test state where only `$18` is changed. The background in memory is the same, checked 1,000 frames into the ending. Only the leftover sprites are drawn in another order.
-
-What the ending doesn't do is clear the game's list of sprites at `$0300`, which is empty when the game gets there normally. So the players and some shots stay on screen in the ending's colors. Clearing it in a test state gives a clean scene.
+What the ending doesn't do is clear the game's list of sprites at `$0300`, which is empty when the game gets there normally. So the players and some shots stay on screen in the ending's colors.

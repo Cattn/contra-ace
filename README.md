@@ -1,6 +1,6 @@
 # contra-ace
 
-A TAS of Contra (USA) that jumps from the first boss straight to the ending. It gets there 1:12 after power-on, with only controller input. The current published two-player TAS is [8:37](https://tasvideos.org/4746M), on the Japanese version.
+A TAS of Contra (USA) that jumps from the first boss straight to the ending. It gets there 1:11 after power-on, with only controller input. The current published two-player TAS is [8:37](https://tasvideos.org/4746M), on the Japanese version.
 
 - [How it works](docs/how-it-works.md)
 - [Testing](docs/testing.md)
@@ -17,6 +17,6 @@ TriCNES needs its own inputs, they are in `movie/stage1_ending_tricnes.txt`, see
 
 There is no fm2, because the run goes out of sync in FCEUX.
 
-At 1:12 the picture jumps from the boss to the ending. A few sprites from the fight stay on screen. The credits play in full, and then the game carries on with Stage 2.
+At 1:11 the picture jumps from the boss to the ending. A few sprites from the fight stay on screen. The credits play in full, and then the game carries on with Stage 2.
 
 Made by Cattn.
