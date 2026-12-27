@@ -23,6 +23,7 @@ pub fn mesen(rom: &Arc<Rom>) -> Nes {
 pub fn offset(rom: &Arc<Rom>, dots: u32, mesen: bool) -> Nes {
     let mut n = Nes::new(rom.clone(), 0, dots, 0);
     n.mesen = mesen;
+    n.conflicts = mesen;
     n.odd ^= mesen;
     n.dmc_timer = if mesen { 427 } else { 1012 };
     start(n)

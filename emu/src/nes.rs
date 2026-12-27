@@ -100,6 +100,7 @@ pub struct Nes {
     pub dmc_just: bool,
     pub dmc_blip: bool,
     pub mesen: bool,
+    pub conflicts: bool,
     pub dmc_off: u8,
     pub dmc_abort: bool,
     pub oam_run: bool,
@@ -203,6 +204,7 @@ impl Nes {
             dmc_just: false,
             dmc_blip: false,
             mesen: false,
+            conflicts: false,
             dmc_off: 0,
             dmc_abort: false,
             oam_run: false,
@@ -1200,7 +1202,7 @@ impl Nes {
             0x6000..=0x7FFF if self.rom.mapper == 2 => {}
             0x6000..=0x7FFF => self.wram[a as usize & 0x1FFF] = v,
             0x8000..=0xFFFF if self.rom.mapper == 2 => {
-                self.mmc[6] = v & self.peek(a);
+                self.mmc[6] = if self.conflicts { v & self.peek(a) } else { v };
                 self.remap();
             }
             0x8000..=0xFFFF if self.rom.mapper == 1 => self.mmc1_write(a, v),
